@@ -183,9 +183,9 @@
         </div>
 
         <!-- 清除缓存弹窗 -->
-        <div id="clearCacheModal" class="modal">
+        <div id="clearCacheModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="clearCacheTitle">
         <div class="modal-content">
-            <h2>清除缓存与数据</h2>
+            <h2 id="clearCacheTitle">清除缓存与数据</h2>
             <p style="color: #888; font-size: 0.9rem;">请选择需要清除的项目：</p>
             
             <label>
@@ -215,8 +215,8 @@
             <label>
                 <input type="checkbox" id="clearBookmarks">
                 <span class="setting-info">
-                    <span class="setting-label">清除收藏标记数据</span>
-                    <span class="setting-desc">(将删除保存的所有地点标记。若需删除部分标记，请前往收藏页面操作)</span>
+                    <span class="setting-label">清除收藏数据</span>
+                    <span class="setting-desc">(将删除保存的所有地点标记、轨迹与图形。若需删除部分内容，请前往收藏页面操作)</span>
                 </span>
             </label>
 
@@ -240,9 +240,9 @@
          取代原生 confirm()：原生弹窗在 Android 外壳里会渲染成
          「<域名> 显示」的系统对话框，不跟随主题，也不套用本站样式。
          结构复用本页 .modal / .modal-content / .modal-buttons。 -->
-    <div id="confirmModal" class="modal">
+    <div id="confirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsConfirmTitle">
         <div class="modal-content">
-            <h2>请确认</h2>
+            <h2 id="settingsConfirmTitle">请确认</h2>
             <p id="confirmMessage"></p>
             <div class="modal-buttons">
                 <button id="okConfirmBtn" type="button">确定</button>

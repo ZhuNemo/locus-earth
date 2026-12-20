@@ -191,11 +191,11 @@
         </button>
         <!-- 第一行：开关控制 -->
         <div class="panel-row switches">
-            <div class="switch-item" id="modeToggleBtn" role="button" tabindex="0">
+            <div class="switch-item" id="modeToggleBtn" role="button" tabindex="0" aria-pressed="false">
                 <div class="toggle-switch"></div>
                 <span>真实光照</span>
             </div>
-            <div class="switch-item active" id="buildingsToggleBtn" role="button" tabindex="0">
+            <div class="switch-item active" id="buildingsToggleBtn" role="button" tabindex="0" aria-pressed="true">
                 <div class="toggle-switch"></div>
                 <span>建筑白模</span>
             </div>
@@ -265,7 +265,8 @@
 
         <!-- 右下角控制面板（指南针 + 高度控制） -->
         <div id="camera-controls">
-            <div id="compassContainer" class="ctrl-btn" title="点击重置为正北方向">
+            <div id="compassContainer" class="ctrl-btn" title="点击重置为正北方向"
+                 role="button" tabindex="0" aria-label="重置为正北方向">
                 <svg viewBox="0 0 100 100" width="32" height="32" id="compassSvg">
                     <!-- 外圈刻度 -->
                     <circle cx="50" cy="50" r="44" fill="rgba(255,255,255,0.6)" stroke="#888" stroke-width="2"/>
@@ -355,9 +356,9 @@
     </div>
 
     <!-- 收藏夹面板 -->
-    <div id="bookmarksPanel" class="modal-overlay">
+    <div id="bookmarksPanel" class="modal-overlay" role="dialog" aria-modal="true" aria-label="收藏夹">
         <div class="modal-box glass-panel">
-            <button id="closeBookmarksBtn" class="close-btn"><svg class="ui-icon"><use href="#i-close"/></svg></button>
+            <button id="closeBookmarksBtn" class="close-btn" aria-label="关闭收藏夹"><svg class="ui-icon"><use href="#i-close"/></svg></button>
             <div class="bookmarks-header" style="margin-top:6px;">
                 <h2><svg class="ui-icon"><use href="#i-pin"/></svg>收藏夹</h2>
                 <div>
@@ -428,9 +429,9 @@
 
 
     <!-- 关于弹窗 -->
-    <div id="infoModal" class="modal-overlay">
+    <div id="infoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="关于 Locus Earth">
         <div class="modal-box glass-panel">
-            <button id="closeInfoBtn" class="close-btn"><svg class="ui-icon"><use href="#i-close"/></svg></button>
+            <button id="closeInfoBtn" class="close-btn" aria-label="关闭"><svg class="ui-icon"><use href="#i-close"/></svg></button>
             <div class="modal-head">
                 <h2 class="about-header">
                 <img class="about-app-icon" src="android-chrome-192x192.png" alt="" aria-hidden="true">
@@ -483,9 +484,9 @@
     </div>
 
     <!-- 使用技巧弹窗 -->
-    <div id="tipsModal" class="modal-overlay">
+    <div id="tipsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="使用技巧">
         <div class="modal-box glass-panel">
-            <button id="closeTipsBtn" class="close-btn"><svg class="ui-icon"><use href="#i-close"/></svg></button>
+            <button id="closeTipsBtn" class="close-btn" aria-label="关闭"><svg class="ui-icon"><use href="#i-close"/></svg></button>
             <div class="modal-head">
                 <h2><svg class="ui-icon"><use href="#i-gear"/></svg>使用技巧</h2>
             </div>
@@ -509,9 +510,9 @@
     </div>
 
     <!-- Google地球模式 - 关于弹窗 -->
-    <div id="infoModalGoogle" class="modal-overlay">
+    <div id="infoModalGoogle" class="modal-overlay" role="dialog" aria-modal="true" aria-label="关于 Google 地球模式">
         <div class="modal-box glass-panel">
-            <button id="closeInfoGoogleBtn" class="close-btn"><svg class="ui-icon"><use href="#i-close"/></svg></button>
+            <button id="closeInfoGoogleBtn" class="close-btn" aria-label="关闭"><svg class="ui-icon"><use href="#i-close"/></svg></button>
             <div class="modal-head">
                 <h2><svg class="ui-icon"><use href="#i-globe"/></svg>关于Google地球模式</h2>
             </div>
@@ -530,9 +531,9 @@
     </div>
 
     <!-- 迭代记录弹窗 -->
-    <div id="iterlogModal" class="modal-overlay">
+    <div id="iterlogModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="迭代记录">
         <div class="modal-box glass-panel">
-            <button id="closeIterlogBtn" class="close-btn"><svg class="ui-icon"><use href="#i-close"/></svg></button>
+            <button id="closeIterlogBtn" class="close-btn" aria-label="关闭"><svg class="ui-icon"><use href="#i-close"/></svg></button>
             <div class="modal-head">
                 <h2><svg class="ui-icon"><use href="#i-document"/></svg>迭代记录</h2>
             </div>
@@ -594,7 +595,7 @@
 
     <!-- 测量悬浮菜单 -->
     <div id="measureToolbar" class="measure-toolbar" style="display: none;">
-        <button id="toolbarBackBtn" class="toolbar-btn toolbar-mini-btn" title="收起">
+        <button id="toolbarBackBtn" class="toolbar-btn toolbar-mini-btn" title="收起" aria-label="收起测量工具条">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
                 <path d="M12 19 V5 M5 12 L12 5 L19 12"/>
             </svg>
@@ -602,11 +603,11 @@
         <button id="toolbarAreaBtn" class="toolbar-btn"><svg class="ui-icon"><use href="#i-area"/></svg>测面积</button>
         <button id="toolbarDistBtn" class="toolbar-btn"><svg class="ui-icon"><use href="#i-ruler"/></svg>测距离</button>
         <button id="toolbarClearBtn" class="toolbar-btn"><svg class="ui-icon"><use href="#i-brush"/></svg>清除</button>
-        <button id="toolbarExitBtn" class="toolbar-btn toolbar-mini-btn" title="关闭"><svg class="ui-icon"><use href="#i-close"/></svg></button>
+        <button id="toolbarExitBtn" class="toolbar-btn toolbar-mini-btn" title="关闭" aria-label="关闭测量工具条"><svg class="ui-icon"><use href="#i-close"/></svg></button>
     </div>
 
     <!-- 测量悬浮圆钮 -->
-    <div id="measureFloatingBtn" style="display: none;"><svg class="ui-icon"><use href="#i-menu"/></svg></div>
+    <div id="measureFloatingBtn" role="button" tabindex="0" aria-label="打开测量工具" style="display: none;"><svg class="ui-icon" aria-hidden="true"><use href="#i-menu"/></svg></div>
 
     <!-- 测量「完成」按钮：仅在达到保存条件时出现（测距 ≥2 点 / 测面积 ≥3 点），
          由 measure-ui.js 按草稿状态控制显隐。桌面右上角，移动端让到头部下方。 -->

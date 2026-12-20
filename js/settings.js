@@ -31,10 +31,20 @@
     }
 
     function saveSettings(settings) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+        let serialized;
+        try {
+            serialized = JSON.stringify(settings);
+            localStorage.setItem(STORAGE_KEY, serialized);
+        } catch (error) {
+            console.warn('保存设置失败:', error);
+            // 初始化阶段 updateAll() 也会走到这里，此时下方 toast 常量可能尚未初始化，
+            // 不能让失败提示本身再抛错把设置页带崩。
+            try { showToastInternal('保存设置失败：本地存储不可用或空间不足'); } catch (e) {}
+            return;
+        }
         window.dispatchEvent(new StorageEvent('storage', {
             key: STORAGE_KEY,
-            newValue: JSON.stringify(settings)
+            newValue: serialized
         }));
     }
 
@@ -380,6 +390,7 @@
         }
 
         if (messageEl) messageEl.textContent = message;
+        const prevFocus = document.activeElement;
         modal.classList.add('active');
         okBtn.focus();
 
@@ -390,16 +401,40 @@
                 okBtn.removeEventListener('click', onOk);
                 cancelBtn.removeEventListener('click', onCancel);
                 modal.removeEventListener('click', onBackdrop);
+                document.removeEventListener('keydown', onKeydown);
+                if (prevFocus && typeof prevFocus.focus === 'function' && document.contains(prevFocus)) {
+                    prevFocus.focus();
+                }
                 resolve(result);
             };
             const onOk = () => finish(true);
             const onCancel = () => finish(false);
             const onBackdrop = (e) => { if (e.target === modal) finish(false); };
+            const onKeydown = (e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    finish(false);
+                    return;
+                }
+                if (e.key !== 'Tab') return;
+                const items = [okBtn, cancelBtn];
+                const active = document.activeElement;
+                if (e.shiftKey) {
+                    if (active === items[0] || !modal.contains(active)) {
+                        e.preventDefault();
+                        items[1].focus();
+                    }
+                } else if (active === items[1] || !modal.contains(active)) {
+                    e.preventDefault();
+                    items[0].focus();
+                }
+            };
 
             resolveConfirmRequest = finish;
             okBtn.addEventListener('click', onOk);
             cancelBtn.addEventListener('click', onCancel);
             modal.addEventListener('click', onBackdrop);
+            document.addEventListener('keydown', onKeydown);
         });
     }
 
@@ -606,11 +641,16 @@
                 await Promise.all(cesiumCaches.map(name => caches.delete(name)));
             }
 
-            // 4. 清除收藏夹数据
+            // 4. 清除收藏数据（标记 + 测量轨迹/图形）
             if (clearBookmarks && clearBookmarks.checked) {
                 localStorage.removeItem('bookmarks');
+                localStorage.removeItem('measureShapes');
                 window.dispatchEvent(new StorageEvent('storage', {
                     key: 'bookmarks',
+                    newValue: null
+                }));
+                window.dispatchEvent(new StorageEvent('storage', {
+                    key: 'measureShapes',
                     newValue: null
                 }));
             }

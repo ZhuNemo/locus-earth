@@ -21,6 +21,54 @@ let textResolve = null;
 let textValidator = null;
 /** DOM 事件只绑一次 */
 let bound = false;
+/** 打开弹窗前的焦点元素；关闭后还原，键盘用户不会丢失位置 */
+let focusBeforeDialog = null;
+
+function rememberFocus() {
+    const active = document.activeElement;
+    focusBeforeDialog = active && typeof active.focus === 'function' ? active : null;
+}
+
+function restoreFocus() {
+    const target = focusBeforeDialog;
+    focusBeforeDialog = null;
+    if (target && document.contains(target) && !target.disabled) {
+        try {
+            target.focus();
+        } catch (e) {
+            // 元素已不可聚焦，忽略
+        }
+    }
+}
+
+function focusableIn(modal) {
+    if (!modal) return [];
+    return Array.from(modal.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(el => el.offsetParent !== null || el === document.activeElement);
+}
+
+/** Tab / Shift+Tab 在弹窗内循环，避免焦点逃到背后的地图与工具栏 */
+function trapTabKey(event, modal) {
+    if (event.key !== 'Tab') return false;
+    const items = focusableIn(modal);
+    if (items.length === 0) return false;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey) {
+        if (active === first || !modal.contains(active)) {
+            event.preventDefault();
+            last.focus();
+            return true;
+        }
+    } else if (active === last || !modal.contains(active)) {
+        event.preventDefault();
+        first.focus();
+        return true;
+    }
+    return false;
+}
 
 // ---------------------------------------------------------------------------
 // 懒绑定：等真正用到时才绑 DOM，避免在无 DOM 环境（node）import 即抛错。
@@ -59,16 +107,20 @@ function ensureBound() {
         }
     });
 
-    // Esc 关最近打开的那个弹窗。用 document 级监听：焦点不一定在弹窗内部。
+    // Esc 关最近打开的那个弹窗；Tab 在弹窗内循环。用 document 级监听：焦点不一定在弹窗内部。
     document.addEventListener('keydown', (e) => {
+        const activeModal = confirmModal.classList.contains('active')
+            ? confirmModal
+            : nameModal.classList.contains('active')
+                ? nameModal
+                : null;
+        if (!activeModal) return;
+        if (trapTabKey(e, activeModal)) return;
         if (e.key !== 'Escape') return;
-        if (confirmModal.classList.contains('active')) {
-            e.preventDefault();
+        e.preventDefault();
+        if (activeModal === confirmModal) {
             finishConfirm(false);
-            return;
-        }
-        if (nameModal.classList.contains('active')) {
-            e.preventDefault();
+        } else {
             finishText(null);
         }
     });
@@ -89,6 +141,7 @@ export function isDialogOpen() {
 // ---------------------------------------------------------------------------
 function finishConfirm(value) {
     $('confirmModal')?.classList.remove('active');
+    restoreFocus();
     const resolve = confirmResolve;
     confirmResolve = null;
     if (resolve) resolve(value);
@@ -129,6 +182,7 @@ export function askConfirm(message, options = {}) {
         stale(false);
     }
 
+    rememberFocus();
     modal.classList.add('active');
     okBtn?.focus();
 
@@ -153,6 +207,7 @@ function finishText(value) {
     modal?.classList.remove('active');
     if (input) input.classList.remove('is-invalid');
     showTextError('');
+    restoreFocus();
 
     const resolve = textResolve;
     textResolve = null;
@@ -224,6 +279,7 @@ export function askText(options = {}) {
         stale(null);
     }
 
+    rememberFocus();
     modal.classList.add('active');
     // 显示之后再聚焦 + 全选，用户可以直接输入覆盖
     input.focus();

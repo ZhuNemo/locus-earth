@@ -1,8 +1,14 @@
-const themeSettings = JSON.parse(localStorage.getItem('locus-settings') || '{}');
-const isDark = themeSettings.followSystem === false 
-    ? (themeSettings.colorMode === 'dark') 
-    : window.matchMedia('(prefers-color-scheme: dark)').matches;
-document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+// 主题预同步：坏 JSON / 读取失败不能卡住模块求值（否则整页停在加载遮罩）。
+// 失败时交给后面的 initTheme 与 index.html 内联脚本兜底。
+try {
+    const themeSettings = JSON.parse(localStorage.getItem('locus-settings') || '{}');
+    const isDark = themeSettings.followSystem === false
+        ? (themeSettings.colorMode === 'dark')
+        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+} catch (e) {
+    console.warn('读取主题设置失败，使用默认主题:', e);
+}
 
 import {
             Cartesian3,

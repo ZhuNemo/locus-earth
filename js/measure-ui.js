@@ -96,9 +96,13 @@ export function initMeasureUI(viewer, measureTools) {
             });
             if (!name) return;
 
-            const saved = measureTools.saveDraft(name);
-            if (saved) {
-                showToast(`✅ 已保存到收藏夹：${saved.name}`, 3000, 'success');
+            const result = measureTools.saveDraft(name);
+            if (result) {
+                if (result.persisted) {
+                    showToast(`✅ 已保存到收藏夹：${result.shape.name}`, 3000, 'success');
+                } else {
+                    showToast('已保存到地图，但写入本地存储失败：本地存储不可用或空间不足', 4200, 'error');
+                }
             }
         });
     }
@@ -212,5 +216,11 @@ export function initMeasureUI(viewer, measureTools) {
         if (suppressClick) return;
         measureFloatingBtn.style.display = 'none';
         showToolbarAtButtonPosition();
+    });
+    measureFloatingBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+            e.preventDefault();
+            measureFloatingBtn.click();
+        }
     });
 }

@@ -17,8 +17,8 @@
 // ============================================================================
 
 // 版本号必须比已部署过的都大，否则装了更高号缓存的用户不会换缓存。
-// 历史：v31 → v33（远端线）→ v34 合并 → v35 修复 → v36 设置页诊断 → v37 去 importmap → v48 → v49 → v50 → v51
-const CACHE_VERSION = 'v51';
+// 历史：v31 → v33（远端线）→ v34 合并 → v35 修复 → v36 设置页诊断 → v37 去 importmap → v48 → v49 → v50 → v51（远端线）→ v52 补 logo 预缓存
+const CACHE_VERSION = 'v52';
 const APP_CACHE_NAME = `locus-earth-app-cache-${CACHE_VERSION}`;
 
 // 引擎缓存名带版本号，升级后旧缓存在 activate 时淘汰，不在同一缓存里无限累积。
@@ -96,7 +96,7 @@ const CACHE_PREFIX = 'locus-earth-';
 
 // 首屏完整资源清单。
 // 这是 index.html 与 settings.html 首屏真正会请求到的全部文件：
-// 15 个 CSS、26 个 JS、3 个图标、3 个 favicon、2 个 PWA 图标与 manifest。
+// 15 个 CSS、28 个 JS、3 个图标、3 个 favicon、2 个 PWA 图标、1 个 logo 与 manifest。
 // 刻意不含 screenshot-*.png（各约 1–2 MB，只被 manifest 的安装界面使用）。
 const SHELL_URLS = [
   './',
@@ -129,6 +129,7 @@ const SHELL_URLS = [
   './js/icons.js',
   './js/search.js',
   './js/viewer.js',
+  './js/terrain.js',
   './js/camera-feel.js',
   './js/imagery.js',
   './js/basemap-picker.js',
@@ -153,6 +154,7 @@ const SHELL_URLS = [
   './js/settings.js',
 
   // 图标与 PWA 资源
+  './locus-earth-logo.svg',
   './icons/tencent.png',
   './icons/tianditu.png',
   './favicon.ico',

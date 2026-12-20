@@ -373,10 +373,10 @@ function saveDraft(name) {
 
     shapes.push(shape);
     createShapeEntity(shape);
-    persist();
+    const persisted = persist();
     notifyDraft();
 
-    return shape;
+    return { shape, persisted };
 }
 
 function removeShape(id) {
@@ -388,7 +388,8 @@ function removeShape(id) {
         const entity = viewer.entities.getById(removed.entityId);
         if (entity) viewer.entities.remove(entity);
     }
-    persist();
+    const persisted = persist();
+    removed.persisted = persisted;
     return removed;
 }
 
@@ -407,11 +408,12 @@ function deleteMeasureEntity(entity) {
 
     const removed = removeShape(entity._measureId);
     if (!removed) return;
-    showToast(
-        `🧹 已删除${removed.type === 'area' ? '图形' : '轨迹'}「${removed.name}」`,
-        3000,
-        'success'
-    );
+    const typeLabel = removed.type === 'area' ? '图形' : '轨迹';
+    if (removed.persisted === false) {
+        showToast(`已删除${typeLabel}「${removed.name}」，但保存失败：本地存储不可用或空间不足`, 4200, 'error');
+    } else {
+        showToast(`🧹 已删除${typeLabel}「${removed.name}」`, 3000, 'success');
+    }
 }
 
 /**
@@ -462,6 +464,7 @@ async function exportMeasureEntity(entity) {
 // 持久化
 // ---------------------------------------------------------------------------
 
+// 返回是否写入成功。失败时不能静默——调用方据此给出可见反馈，避免「假成功」。
 function persist() {
     try {
         const data = shapes.map(s => ({
@@ -471,8 +474,10 @@ function persist() {
             points: s.points,
         }));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        return true;
     } catch (e) {
         console.warn('保存测量数据失败:', e);
+        return false;
     }
 }
 
@@ -481,13 +486,15 @@ function loadShapes() {
     try {
         raw = localStorage.getItem(STORAGE_KEY);
     } catch (e) {
+        console.warn('读取测量数据失败:', e);
+        showToast('测量数据读取失败：本地存储不可用', 5000, 'error');
         return;
     }
     if (!raw) return;
 
     try {
         const data = JSON.parse(raw);
-        if (!Array.isArray(data)) return;
+        if (!Array.isArray(data)) throw new Error('测量数据格式无效');
 
         for (const item of data) {
             const points = Array.isArray(item.points) ? item.points : [];
@@ -510,7 +517,22 @@ function loadShapes() {
         }
     } catch (e) {
         console.warn('加载测量数据失败:', e);
+        // 不清空、不覆盖原数据，让用户有机会从备份 KML 恢复
+        showToast('测量数据读取失败，原数据未被修改，可尝试从导出的 KML 重新导入', 5000, 'error');
     }
+}
+
+/** 移除地图上所有已保存测量的实体，再从 localStorage 重新加载（保留正在画的草稿） */
+function reloadShapesFromStorage() {
+    if (!viewer) return;
+    for (const shape of shapes) {
+        if (!shape.entityId) continue;
+        const entity = viewer.entities.getById(shape.entityId);
+        if (entity) viewer.entities.remove(entity);
+    }
+    shapes = [];
+    loadShapes();
+    notifyDraft();
 }
 
 // ---------------------------------------------------------------------------
@@ -522,9 +544,9 @@ export function getMeasureShapes() {
     return shapes.map(s => ({ id: s.id, type: s.type, name: s.name, points: s.points }));
 }
 
-/** 批量导入（收藏夹导入用）。返回实际加入的条数 */
+/** 批量导入（收藏夹导入用）。返回 { added: 实际加入条数, persisted: 是否未出现存储失败 } */
 export function addMeasureShapes(list) {
-    if (!viewer || !Array.isArray(list)) return 0;
+    if (!viewer || !Array.isArray(list)) return { added: 0, persisted: true };
 
     let added = 0;
     for (const item of list) {
@@ -547,8 +569,8 @@ export function addMeasureShapes(list) {
         added++;
     }
 
-    if (added > 0) persist();
-    return added;
+    const persisted = added > 0 ? persist() : true;
+    return { added, persisted };
 }
 
 /** 收藏夹列表里的删除（带确认后由外部调用） */
@@ -589,6 +611,13 @@ export function initMeasureTools(viewerInstance) {
     registerEntityExporter('measure-shape', exportMeasureEntity);
 
     loadShapes();
+
+    // 设置页「清除收藏数据」或其他标签页改动 measureShapes 时同步重建地图实体。
+    // 之前没有监听：设置页删掉 localStorage 后，主页面地图上的轨迹/图形仍会保留。
+    window.addEventListener('storage', (e) => {
+        if (e.key !== STORAGE_KEY) return;
+        reloadShapesFromStorage();
+    });
 
     // 键盘快捷键（桌面端保留）
     document.addEventListener('keydown', (e) => {

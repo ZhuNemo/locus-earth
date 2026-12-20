@@ -39,6 +39,7 @@ export async function initHdLayers(viewer, showToast) {
             } else {
                 toggleBuildingsBtn.classList.remove('active');
             }
+            toggleBuildingsBtn.setAttribute('aria-pressed', String(visible));
         }
 
         // #buildingsToggleBtn 是 <div>（role="button"），赋 .disabled 没有原生效果：
@@ -59,6 +60,7 @@ export async function initHdLayers(viewer, showToast) {
             console.warn('OSM建筑加载失败', e);
             setBuildingsBtnEnabled(false);
             toggleBuildingsBtn.classList.remove('active');
+            toggleBuildingsBtn.setAttribute('aria-pressed', 'false');
         }
 
         

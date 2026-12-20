@@ -1,0 +1,44 @@
+# ============================================================================
+# Locus Earth 静态检查与回归测试
+# ----------------------------------------------------------------------------
+# 零构建、零 npm 依赖：直接跑仓库里的 Node 原生测试脚本。
+# 失败即让检查变红，阻止 PR 合并。
+# ============================================================================
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Static guards & tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # 需要基线分支历史来比较 sw.js 是否改动、读取基线 CACHE_VERSION
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Bare import guard
+        run: node tests/no-bare-imports.test.mjs
+
+      - name: Unit tests
+        run: node --test tests/*.test.mjs
+
+      - name: CACHE_VERSION bump check (PR)
+        if: github.event_name == 'pull_request'
+        # 用 base sha 而不是分支名：PR 事件里必然可用，不依赖远端跟踪引用是否拉全
+        run: node tests/sw-version-bump.test.mjs "${{ github.event.pull_request.base.sha }}"

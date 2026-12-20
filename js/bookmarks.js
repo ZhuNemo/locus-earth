@@ -377,10 +377,14 @@ async function deleteBookmark(index) {
     }
 
     bookmarks.splice(index, 1);
-    saveBookmarksToStorage();
+    const saved = saveBookmarksToStorage();
     refreshPanelAfterChange(wasOpen);
 
-    showToast('标记已删除', 2600, 'success');
+    if (saved) {
+        showToast('标记已删除', 2600, 'success');
+    } else {
+        showToast('已从地图移除，但保存失败：本地存储不可用或空间不足', 4200, 'error');
+    }
 }
 
 /** 删除一条已保存的测量（轨迹 / 图形） */
@@ -399,9 +403,13 @@ async function deleteShapeById(id) {
         return;
     }
 
-    removeMeasureShape(id);
+    const removed = removeMeasureShape(id);
     refreshPanelAfterChange(wasOpen);
-    showToast(`已删除${label}「${shape.name}」`, 2600, 'success');
+    if (removed && removed.persisted === false) {
+        showToast(`已删除${label}「${shape.name}」，但保存失败：本地存储不可用或空间不足`, 4200, 'error');
+    } else {
+        showToast(`已删除${label}「${shape.name}」`, 2600, 'success');
+    }
 }
 
 /**
@@ -415,10 +423,14 @@ function deleteBookmarkEntity(entity) {
     const item = bookmarks[index];
     viewerInstance.entities.remove(entity);
     bookmarks.splice(index, 1);
-    saveBookmarksToStorage();
+    const saved = saveBookmarksToStorage();
 
     if (panel && panel.classList.contains('active')) renderBookmarksList();
-    showToast(`标记「${item.name}」已删除`, 2600, 'success');
+    if (saved) {
+        showToast(`标记「${item.name}」已删除`, 2600, 'success');
+    } else {
+        showToast('已从地图移除，但保存失败：本地存储不可用或空间不足', 4200, 'error');
+    }
 }
 
 // ---------- 拾取地表点 ----------
@@ -484,7 +496,9 @@ async function handleClick(mousePosition, shiftKey) {
         entityId: entity.id // 存储实体 id 方便删除
     };
     bookmarks.push(newBookmark);
-    saveBookmarksToStorage();
+    if (!saveBookmarksToStorage()) {
+        showToast('标记已添加，但保存失败：本地存储不可用或空间不足', 4200, 'error');
+    }
 
     // 如果收藏夹面板打开，刷新列表
     if (panel && panel.classList && panel.classList.contains('active')) {
@@ -775,6 +789,8 @@ function removeAllBookmarkEntities() {
 }
 
 // ---------- 存储相关 ----------
+// 返回是否写入成功。失败时必须让调用方给出可见反馈，不能抛异常中断流程，
+// 也不能在写入失败后仍提示「已保存 / 已删除」。
 function saveBookmarksToStorage() {
     const data = bookmarks.map(b => ({
         id: b.id,
@@ -784,14 +800,28 @@ function saveBookmarksToStorage() {
         height: b.height,
         entityId: b.entityId
     }));
-    localStorage.setItem('bookmarks', JSON.stringify(data));
+    try {
+        localStorage.setItem('bookmarks', JSON.stringify(data));
+        return true;
+    } catch (e) {
+        console.warn('保存收藏数据失败:', e);
+        return false;
+    }
 }
 
 function loadBookmarksFromStorage() {
-    const raw = localStorage.getItem('bookmarks');
+    let raw = null;
+    try {
+        raw = localStorage.getItem('bookmarks');
+    } catch (e) {
+        console.warn('读取收藏数据失败:', e);
+        showToast('收藏数据读取失败：本地存储不可用', 5000, 'error');
+        return;
+    }
     if (!raw) return;
     try {
         const data = JSON.parse(raw);
+        if (!Array.isArray(data)) throw new Error('收藏数据格式无效');
         data.forEach(item => {
             const cartesian = Cartesian3.fromDegrees(item.lon, item.lat, item.height || 0);
             const entity = createPin(cartesian, item.name);
@@ -806,6 +836,8 @@ function loadBookmarksFromStorage() {
         });
     } catch (e) {
         console.warn('加载收藏数据失败:', e);
+        // 不清空、不覆盖原数据，让用户有机会从备份 KML 恢复
+        showToast('收藏数据读取失败，原数据未被修改，可尝试从导出的 KML 重新导入', 5000, 'error');
     }
 }
 
@@ -1060,9 +1092,9 @@ async function importFromKml(text) {
     for (const item of parsed.markers) {
         addMarker(item.name, item.lon, item.lat, item.height || 0);
     }
-    const addedShapes = addMeasureShapes(parsed.shapes);
+    const { added: addedShapes, persisted: shapesSaved } = addMeasureShapes(parsed.shapes);
+    const markersSaved = saveBookmarksToStorage();
 
-    saveBookmarksToStorage();
     if (panel && panel.classList && panel.classList.contains('active')) {
         renderBookmarksList();
     }
@@ -1070,7 +1102,11 @@ async function importFromKml(text) {
     const done = [];
     if (markerCount) done.push(`${markerCount} 个标记`);
     if (addedShapes) done.push(`${addedShapes} 个轨迹/图形`);
-    showToast(`已导入 ${done.join('、')}`, 3200, 'success');
+    if (markersSaved && shapesSaved) {
+        showToast(`已导入 ${done.join('、')}`, 3200, 'success');
+    } else {
+        showToast(`已导入 ${done.join('、')}，但写入本地存储失败：本地存储不可用或空间不足`, 4500, 'error');
+    }
 }
 
 async function importFromCsv(text) {
@@ -1088,9 +1124,13 @@ async function importFromCsv(text) {
 
     items.forEach(item => addMarker(item.name, item.lon, item.lat, 0));
 
-    saveBookmarksToStorage();
+    const saved = saveBookmarksToStorage();
     if (panel && panel.classList && panel.classList.contains('active')) {
         renderBookmarksList();
     }
-    showToast(`已导入 ${items.length} 个标记`, 3000, 'success');
+    if (saved) {
+        showToast(`已导入 ${items.length} 个标记`, 3000, 'success');
+    } else {
+        showToast(`已导入 ${items.length} 个标记，但保存失败：本地存储不可用或空间不足`, 4500, 'error');
+    }
 }

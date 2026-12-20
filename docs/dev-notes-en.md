@@ -61,7 +61,7 @@ previous build's modules (which contain bare specifiers), so keeping it avoids a
 gets 302-redirected to `1.118.2` by unpkg, which breaks the modulepreload key — you then download 4 MB
 for nothing.
 
-Guard (local-only; `tests/` is in .gitignore and never committed): `node tests/no-bare-imports.test.mjs`.
+Guard (tracked in the repo; CI runs it on PRs): `node tests/no-bare-imports.test.mjs`.
 It scans `js/` plus the two root pages after stripping JS and HTML comments, so examples inside prose are
 not flagged. The `await import('cesium')` in `js/settings.js` is the "compatibility check" probe and sits
 in the script's allowlist — any new allowlist entry needs a written reason. The script self-tests its own
@@ -203,6 +203,11 @@ render-blocking resources out of the way so the stretch after TTFB stays small.
   (we have had collisions).
 - **When changing a file referenced by the first screen, update `SHELL_URLS` too** — one missing entry
   breaks offline at the first request.
+- **Tests and CI**: `.github/workflows/test.yml` runs the Node-native tests on PRs and pushes to
+  `main` (no npm packages, no build step). `tests/sw-manifest.test.mjs` checks that `SHELL_URLS`
+  covers the local first-screen assets of both pages plus the local module graph, that cache naming
+  and cleanup rules hold, and that the Cesium version matches in all three places; on PRs it also
+  checks that changing `sw.js` bumps `CACHE_VERSION`.
 - Keep the third-party URLs identical across the landing page and the settings page (`widgets.css`,
   `modulepreload`, import map).
 - Building the APK goes through GitHub Actions (`.github/workflows/android.yml`); do not set up an

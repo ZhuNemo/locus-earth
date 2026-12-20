@@ -41,6 +41,13 @@ export function initCompass(viewer, showToast) {
             });
             showToast('🧭 已重置为正北方向');
         });
+        // 键盘与原生按钮一致：Enter / 空格触发
+        compassContainer.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                e.preventDefault();
+                compassContainer.click();
+            }
+        });
         // 放大
         document.getElementById('zoomInBtn').addEventListener('click', () => {
             const carto = viewer.camera.positionCartographic;

@@ -53,7 +53,7 @@ export * from 'https://unpkg.com/cesium@1.118.2/Build/Cesium/index.js';
 **新代码不要写裸标识符 `'cesium'`。** `index.html` / `settings.html` 里那段 importmap 还留着，
 但只有唯一用途：发版后的过渡期里，Cache Storage 可能还是上一版模块（它们写着裸标识符），留着不至于又断一次。
 
-护栏（本机自检，`tests/` 在 .gitignore 里、不进仓库）：`node tests/no-bare-imports.test.mjs`。
+护栏（已纳入版本控制，CI 在 PR 上运行）：`node tests/no-bare-imports.test.mjs`。
 它扫 `js/` 和根目录两个页面，会先剥掉 JS / HTML 注释再匹配，所以说明文字里的示例不会被误抓；
 `js/settings.js` 里那句 `await import('cesium')` 是「兼容性诊断」故意写的探测，在脚本的白名单里 ——
 新增白名单必须写清理由。脚本自带自测，护栏本身失效会先报错而不是假通过。
@@ -177,6 +177,10 @@ TTFB 那 1057ms（占 LCP 46%）不在仓库能改的范围内：pages.dev 的 H
 - **改 `sw.js` 必须同时把 `CACHE_VERSION` 加一**，否则新 SW 不会重跑 `install`，`SHELL_URLS` 里的
   新文件就进不了缓存。**挑版本号前先看远端**（本地与远端撞过号）。
 - **改首屏引用的文件时，同步更新 `SHELL_URLS`**，漏一个就会在离线时断在第一个请求上。
+- **测试与 CI**：`.github/workflows/test.yml` 在 PR 与 main push 上运行 Node 原生测试
+  （无 npm 依赖，不引入构建）。`tests/sw-manifest.test.mjs` 自动校验 `SHELL_URLS` 是否覆盖
+  两个页面的本地首屏资源与本地模块图、缓存命名/清理规则、Cesium 版本三处一致；PR 上还会检查
+  改动 `sw.js` 时是否递增了 `CACHE_VERSION`。
 - 首页与设置页引用的第三方 URL 保持一致（`widgets.css`、`modulepreload`、importmap）。
 - `androidapk/` 的出包走 GitHub Actions（`.github/workflows/android.yml`），不在开发机上配 Android 环境。
 

@@ -57,6 +57,17 @@ function panelCollapseDuration(panel) {
     return ms;
 }
 
+/** 让 div[role=button][tabindex=0] 支持 Enter / 空格激活（与原生 button 一致） */
+function bindKeyboardActivation(el) {
+    if (!el) return;
+    el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+            e.preventDefault();
+            el.click();
+        }
+    });
+}
+
 export function initUI(viewer, {
     hd,
     showToast,
@@ -267,12 +278,14 @@ export function initUI(viewer, {
         } else {
             modeToggle.classList.remove('active');
         }
+        modeToggle.setAttribute('aria-pressed', String(enableLighting));
     }
 
     // pending 序号：面板收起期间若用户又点了一次开关，
     // 旧回调不能再把时间条弹出来（否则会出现"已关闭但控制条还在"）。
     let lightingToggleSeq = 0;
 
+    bindKeyboardActivation(modeToggle);
     modeToggle.addEventListener('click', () => {
         if (isLightingEnabled) {
             // 关闭：光照与时间条一起收掉，无需等待面板动画
@@ -296,6 +309,7 @@ export function initUI(viewer, {
     // =============================================
     // 2. 建筑白模切换（开关形式）
     // =============================================
+    bindKeyboardActivation(toggleBuildingsBtn);
     toggleBuildingsBtn.addEventListener('click', () => {
         // #buildingsToggleBtn 是 <div>，没有原生 disabled：赋 .disabled 只是挂个普通
         // 属性，浏览器不拦点击、:disabled 也匹配不到，灰化纯属视觉。
@@ -326,6 +340,7 @@ export function initUI(viewer, {
         } else {
             toggleBuildingsBtn.classList.remove('active');
         }
+        toggleBuildingsBtn.setAttribute('aria-pressed', String(newState));
 
         if (hd.isInHdArea) {
             if (newState) {
