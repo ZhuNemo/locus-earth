@@ -1,8 +1,13 @@
 node_modules/
 package-lock.json
-deepseek-development-log/
 tmp/
+
+# Agent Data:
+deepseek-development-log/
 .workbuddy/
-# 渲染核对用的临时产物：本体现在放在 .workbuddy/.tmp-ui-preview/，
-# 但 render.py 里的 OUT 是拼接 REPO 的固定路径，万一在仓库根跑出同名目录也不该入库
+# Temporary products for rendering checks: they are now in .workbuddy/.tmp-ui-preview/, 
+# but the OUT in render.py is a fixed path concatenated with REPO, so even if a directory with the same name appears at the root of the repository, it shouldn't be added to the repo
+
+# Test Files:
+tests/
 .tmp-ui-preview/
