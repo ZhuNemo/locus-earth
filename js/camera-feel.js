@@ -472,7 +472,14 @@ export function initCameraFeel(viewer) {
         const height = camera.positionCartographic.height;
         if (!Number.isFinite(height) || height <= 0) return;
 
-        const targetHeight = height / ratio;
+        let targetHeight = height / ratio;
+        // 自定义双指缩放直接调用 camera.move，连续拉远会让整个地球越过远裁剪面。
+        // 限在离地十个地球半径以内，仍能看清全球。只限拉远，超出时也能平滑拉回。
+        if (ratio < 1) {
+            const limit = Math.min(controller.maximumZoomDistance, scene.globe.ellipsoid.maximumRadius * 10);
+            if (height >= limit) return;
+            targetHeight = Math.min(targetHeight, limit);
+        }
         if (targetHeight < controller.minimumZoomDistance) return; // 已经贴到下限，别再推
         if (Math.abs(height - targetHeight) < 1e-3) return;
 
